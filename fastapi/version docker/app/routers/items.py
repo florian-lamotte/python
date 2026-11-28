@@ -2,11 +2,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Depends
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.schemas.item import ItemCreate, ItemResponse
 from app.types.item import ItemId, ItemServiceDep
 from app.models.item import Item
 from app.core.database.database import get_db
+from app.core.logging_config import get_logger
+from app.core.exceptions import (
+    NotFoundException,
+    InternalServerException,
+)
+
+logger = get_logger(__name__)
 
 router = APIRouter(
     prefix="/items", 
@@ -30,38 +38,35 @@ def read_item(
         ),
     ] = None,
 ) -> ItemResponse:
-    return item_service.get_item(
-        item_id, 
-        item_name
-    )
+    return item_service.get_item(item_id, item_name)
 
 @router.get("/test-db")
 def test_db(db: Session = Depends(get_db)):
     return {"message": "Connexion à PostgreSQL configurée"}
 
 @router.post("/create_item", response_model=ItemResponse)
-def create_item(
-    item: ItemCreate,
-    db: Session = Depends(get_db)
-):
-    new_item = Item(name=item.name)
+def create_item(item: ItemCreate,db: Session = Depends(get_db)):
+    try:
+        new_item = Item(name=item.name)
 
-    db.add(new_item)
-    db.commit()
-    db.refresh(new_item)
+        db.add(new_item)
+        db.commit()
+        db.refresh(new_item)
 
-    return new_item
+        return new_item
+    except SQLAlchemyError:
+        db.rollback()
+        
+        logger.exception("Database error while creating item")
 
-@router.get("/get_item/{test_id}", response_model=ItemResponse)
-def get_item(item_id: int, db: Session = Depends(get_db)):
+        raise InternalServerException("Erreur lors de la création de l'item")
+
+@router.get("/get_item/{item_id}", response_model=ItemResponse)
+def get_item(item_id: ItemId, db: Session = Depends(get_db)):
     item = db.query(Item).filter(Item.id == item_id).first()
 
     if not item:
-        from fastapi import HTTPException
-        raise HTTPException(
-            status_code=404,
-            detail="Item introuvable"
-        )
+        raise NotFoundException("Item introuvable")
 
     return item
 
