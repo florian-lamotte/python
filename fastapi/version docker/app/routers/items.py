@@ -4,7 +4,7 @@ from fastapi import APIRouter, Query, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.schemas.item import ItemCreate, ItemResponse
+from app.schemas.item import ItemCreate, ItemUpdate, ItemResponse
 from app.types.item import ItemId, ItemServiceDep
 from app.models.item import Item
 from app.core.database.database import get_db
@@ -75,3 +75,56 @@ def get_items(db: Session = Depends(get_db)):
     items = db.query(Item).all()
 
     return items
+
+@router.patch("/update_item/{item_id}", response_model=ItemResponse)
+def update_item(
+    item_id: ItemId,
+    item: ItemUpdate,
+    db: Session = Depends(get_db),
+):
+    try:
+        existing_item = db.query(Item).filter(Item.id == item_id).first()
+
+        if not existing_item:
+            raise NotFoundException("Item introuvable")
+
+        update_data = item.model_dump(exclude_unset=True)
+        
+        for key, value in update_data.items():
+            setattr(existing_item, key, value)
+
+        db.commit()
+        db.refresh(existing_item)
+
+        return existing_item
+    except SQLAlchemyError:
+        db.rollback()
+
+        logger.exception("Database error while updating item")
+
+        raise InternalServerException("Erreur lors de la modification de l'item")
+
+@router.delete("/delete_item/{item_id}")
+def delete_item(
+    item_id: ItemId,
+    db: Session = Depends(get_db),
+):
+    try:
+        existing_item = db.query(Item).filter(Item.id == item_id).first()
+
+        if not existing_item:
+            raise NotFoundException("Item introuvable")
+
+        db.delete(existing_item)
+        db.commit()
+
+        return {
+            "message": "Item supprimé avec succès",
+            "item_id": item_id,
+        }
+    except SQLAlchemyError:
+        db.rollback()
+
+        logger.exception("Database error while deleting item")
+
+        raise InternalServerException("Erreur lors de la suppression de l'item")

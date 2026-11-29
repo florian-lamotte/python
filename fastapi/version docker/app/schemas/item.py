@@ -3,6 +3,9 @@ from pydantic import BaseModel, ConfigDict, Field
 class ItemCreate(BaseModel):
     name: str | None = None
 
+class ItemUpdate(BaseModel):
+    name: str | None = None
+
 class ItemResponse(BaseModel):
     #model_config = ConfigDict(extra="forbid")
     model_config = ConfigDict(
