@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+pytest
+httpx
+sqlalchemy
+alembic
+psycopg[binary]
+ruff
+python-json-logger

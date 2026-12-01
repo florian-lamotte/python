@@ -14,6 +14,11 @@ Lancer cette commande avec PowerShell :
 .\.venv\Scripts\python.exe -m pip install "fastapi[standard]"
 ```
 
+ou installer les dépendances avec :
+```
+pip install -r requirements.txt
+```
+
 ### 3. Créer le fichier main.py
 ```
 from fastapi import FastAPI
@@ -33,6 +38,11 @@ def read_item(item_id: int, q: str | None = None):
 Lancer cette commande :
 ```
 fastapi dev
+```
+
+ou si uvicorn est installé :
+```
+uvicorn app.main:app --reload
 ```
 
 ### 5. Ouvrir l'interface web
