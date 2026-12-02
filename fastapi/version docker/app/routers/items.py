@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Depends
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -47,6 +48,8 @@ def read_item(
     description="Vérifie la connexion à la base de données.",
 )
 def test_db(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    
     return {"message": "Connexion à PostgreSQL configurée"}
 
 @router.post(
