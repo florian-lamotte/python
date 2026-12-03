@@ -1,11 +1,14 @@
-import os
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+from app.core.config import get_settings
 
-engine = create_engine(DATABASE_URL)
+settings = get_settings()
+
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True, # vérifie que la connexion est toujours valide avant de l'utiliser
+)
 
 SessionLocal = sessionmaker(
     autocommit=False,
