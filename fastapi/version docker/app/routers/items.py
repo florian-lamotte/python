@@ -3,7 +3,6 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.schemas.item import ItemCreate, ItemUpdate, ItemResponse
 from app.types.item import ItemId, ItemServiceDep
@@ -40,7 +39,7 @@ def read_item(
         ),
     ] = None,
 ) -> ItemResponse:
-    return item_service.get_item(item_id, item_name)
+    return item_service.read_item(item_id, item_name)
 
 @router.get(
     "/test-db",
@@ -51,28 +50,6 @@ def test_db(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     
     return {"message": "Connexion à PostgreSQL configurée"}
-
-@router.post(
-    "/create_item", 
-    response_model=ItemResponse,
-    summary="Créé un item",
-    description="Insère un item dans la base de données.",
-)
-def create_item(item: ItemCreate, db: Session = Depends(get_db)) -> ItemResponse:
-    try:
-        new_item = Item(name=item.name)
-
-        db.add(new_item)
-        db.commit()
-        db.refresh(new_item)
-
-        return new_item
-    except SQLAlchemyError:
-        db.rollback()
-        
-        logger.exception("Database error while creating item")
-
-        raise InternalServerException("Erreur lors de la création de l'item")
 
 @router.get(
     "/get_item/{item_id}", 
@@ -98,6 +75,28 @@ def get_items(db: Session = Depends(get_db)) -> list[ItemResponse]:
     items = db.query(Item).all()
 
     return items
+
+@router.post(
+    "/create_item", 
+    response_model=ItemResponse,
+    summary="Créé un item",
+    description="Insère un item dans la base de données.",
+)
+def create_item(item: ItemCreate, db: Session = Depends(get_db)) -> ItemResponse:
+    try:
+        new_item = Item(name=item.name)
+
+        db.add(new_item)
+        db.commit()
+        db.refresh(new_item)
+
+        return new_item
+    except SQLAlchemyError:
+        db.rollback()
+        
+        logger.exception("Database error while creating item")
+
+        raise InternalServerException("Erreur lors de la création de l'item")
 
 @router.patch(
     "/update_item/{item_id}", 
