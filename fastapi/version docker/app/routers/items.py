@@ -10,10 +10,6 @@ from app.models.item import Item
 
 from app.core.database.database import get_db
 from app.core.logging_config import get_logger
-from app.core.exceptions import (
-    NotFoundException,
-    InternalServerException,
-)
 
 logger = get_logger(__name__)
 
@@ -57,13 +53,11 @@ def test_db(db: Session = Depends(get_db)):
     summary="Retourne un item",
     description="Retourne un item de la base de données.",
 )
-def get_item(item_id: ItemId, db: Session = Depends(get_db)) -> ItemResponse:
-    item = db.query(Item).filter(Item.id == item_id).first()
-
-    if not item:
-        raise NotFoundException("Item introuvable")
-
-    return item
+def get_item(
+    item_id: ItemId, 
+    item_service: ItemServiceDep,
+) -> ItemResponse:
+    return item_service.get_item(item_id)
 
 @router.get(
     "/get_items", 
@@ -71,32 +65,24 @@ def get_item(item_id: ItemId, db: Session = Depends(get_db)) -> ItemResponse:
     summary="Retourne des items",
     description="Retourne tous les items de la base de données.",
 )
-def get_items(db: Session = Depends(get_db)) -> list[ItemResponse]:
-    items = db.query(Item).all()
-
-    return items
+def get_items(
+    item_service: ItemServiceDep,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> list[ItemResponse]:
+    return item_service.get_items(offset, limit)
 
 @router.post(
     "/create_item", 
-    response_model=ItemResponse,
+    response_model=ItemCreate,
     summary="Créé un item",
     description="Insère un item dans la base de données.",
 )
-def create_item(item: ItemCreate, db: Session = Depends(get_db)) -> ItemResponse:
-    try:
-        new_item = Item(name=item.name)
-
-        db.add(new_item)
-        db.commit()
-        db.refresh(new_item)
-
-        return new_item
-    except SQLAlchemyError:
-        db.rollback()
-        
-        logger.exception("Database error while creating item")
-
-        raise InternalServerException("Erreur lors de la création de l'item")
+def create_item(
+    item: ItemCreate, 
+    item_service: ItemServiceDep,
+) -> ItemCreate:
+    return item_service.create_item(item)
 
 @router.patch(
     "/update_item/{item_id}", 
@@ -107,29 +93,9 @@ def create_item(item: ItemCreate, db: Session = Depends(get_db)) -> ItemResponse
 def update_item(
     item_id: ItemId,
     item: ItemUpdate,
-    db: Session = Depends(get_db),
-) -> ItemResponse:
-    try:
-        existing_item = db.query(Item).filter(Item.id == item_id).first()
-
-        if not existing_item:
-            raise NotFoundException("Item introuvable")
-
-        update_data = item.model_dump(exclude_unset=True)
-        
-        for key, value in update_data.items():
-            setattr(existing_item, key, value)
-
-        db.commit()
-        db.refresh(existing_item)
-
-        return existing_item
-    except SQLAlchemyError:
-        db.rollback()
-
-        logger.exception("Database error while updating item")
-
-        raise InternalServerException("Erreur lors de la modification de l'item")
+    item_service: ItemServiceDep,
+) -> ItemUpdate:
+    return item_service.update_item(item_id, item)
 
 @router.delete(
     "/delete_item/{item_id}",
@@ -138,24 +104,11 @@ def update_item(
 )
 def delete_item(
     item_id: ItemId,
-    db: Session = Depends(get_db),
+    item_service: ItemServiceDep,
 ):
-    try:
-        existing_item = db.query(Item).filter(Item.id == item_id).first()
+    item_service.delete_item(item_id)
 
-        if not existing_item:
-            raise NotFoundException("Item introuvable")
-
-        db.delete(existing_item)
-        db.commit()
-
-        return {
-            "message": "Item supprimé avec succès",
-            "item_id": item_id,
-        }
-    except SQLAlchemyError:
-        db.rollback()
-
-        logger.exception("Database error while deleting item")
-
-        raise InternalServerException("Erreur lors de la suppression de l'item")
+    return {
+        "message": "Item supprimé avec succès",
+        "item_id": item_id,
+    }
