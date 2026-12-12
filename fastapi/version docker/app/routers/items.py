@@ -1,12 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Depends
+from fastapi import APIRouter, status, Query, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.schemas.item import ItemCreate, ItemUpdate, ItemResponse
 from app.types.item import ItemId, ItemServiceDep
-from app.models.item import Item
 
 from app.core.database.database import get_db
 from app.core.logging_config import get_logger
@@ -74,7 +73,8 @@ def get_items(
 
 @router.post(
     "/create_item", 
-    response_model=ItemCreate,
+    response_model=ItemResponse,
+    status_code=status.HTTP_201_CREATED,
     summary="Créé un item",
     description="Insère un item dans la base de données.",
 )
