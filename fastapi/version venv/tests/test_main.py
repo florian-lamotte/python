@@ -7,7 +7,7 @@ from app.main import app
 client = TestClient(app)
 
 def test_read_root():
-    response = client.get("/")
+    response = client.get("/api/v1/")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -15,7 +15,7 @@ def test_read_root():
     }
 
 def test_read_item():
-    response = client.get("/items/read-item/42?item_name=test")
+    response = client.get("/api/v1/items/read-item/42?item_name=test")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -24,7 +24,7 @@ def test_read_item():
     }
 
 def test_read_item_without_name():
-    response = client.get("/items/read-item/42")
+    response = client.get("/api/v1/items/read-item/42")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -37,26 +37,26 @@ def test_read_item_without_name():
     ["abc", "1.1", "-1", "0", "invalid"],
 )
 def test_read_item_with_invalid_id(item_id):
-    response = client.get(f"/items/read-item/{item_id}")
+    response = client.get(f"/api/v1/items/read-item/{item_id}")
 
     assert response.status_code == 422
 
 def test_read_item_name_max_length():
     item_name = "a" * 100
 
-    response = client.get(f"/items/read-item/42?item_name={item_name}")
+    response = client.get(f"/api/v1/items/read-item/42?item_name={item_name}")
 
     assert response.status_code == 200
     
 def test_read_item_name_too_long():
     item_name = "a" * 101
 
-    response = client.get(f"/items/42?item_name={item_name}")
+    response = client.get(f"/api/v1/items/read-item/42?item_name={item_name}")
 
     assert response.status_code == 422
 
 def test_database_connection():
-    response = client.get("/items/test-db")
+    response = client.get("/api/v1/items/test-db")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -66,15 +66,13 @@ def test_database_connection():
 #---------- get_items ----------
 
 def test_get_items():
-    response = client.get("/items/get_items")
+    response = client.get("/api/v1/items/get_items")
 
     assert response.status_code == 200
     assert isinstance(response.json(), list)
 
 def test_get_items_with_pagination():
-    response = client.get(
-        "/items/get_items?offset=10&limit=20"
-    )
+    response = client.get("/api/v1/items/get_items?offset=10&limit=20")
 
     assert response.status_code == 200
 
@@ -87,7 +85,7 @@ def test_get_items_with_pagination():
     ],
 )
 def test_get_items_invalid_pagination(params):
-    response = client.get("/items/get_items", params=params)
+    response = client.get("/api/v1/items/get_items", params=params)
 
     assert response.status_code == 422
 
@@ -98,10 +96,7 @@ def test_create_item():
         "item_name": "Test item"
     }
 
-    response = client.post(
-        "/items/create_item",
-        json=payload,
-    )
+    response = client.post("/api/v1/items/create_item", json=payload)
 
     assert response.status_code == 201
     assert response.json()["item_name"] == "Test item"

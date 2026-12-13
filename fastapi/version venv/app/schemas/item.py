@@ -1,10 +1,16 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 class ItemCreate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(
+        default=None,
+        validation_alias="item_name",
+    )
 
 class ItemUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(
+        default=None,
+        validation_alias="item_name",
+    )
 
 class ItemResponse(BaseModel):
     #model_config = ConfigDict(extra="forbid")
