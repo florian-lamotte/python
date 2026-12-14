@@ -63,6 +63,28 @@ def test_database_connection():
         "message": "Connexion à PostgreSQL configurée"
     }
 
+#---------- get_item ----------
+
+def test_get_item():
+    response = client.get("/api/v1/items/get_item/1")
+
+    assert response.status_code == 200
+    assert response.json()["item_id"] == 1
+
+def test_get_item_not_found():
+    response = client.get("/api/v1/items/get_item/999999")
+
+    assert response.status_code == 404
+
+@pytest.mark.parametrize(
+    "item_id",
+    ["abc", "1.1", "-1", "0", "invalid"],
+)
+def test_get_item_invalid_id(item_id):
+    response = client.get(f"/api/v1/items/get_item/{item_id}")
+
+    assert response.status_code == 422
+
 #---------- get_items ----------
 
 def test_get_items():
@@ -92,11 +114,62 @@ def test_get_items_invalid_pagination(params):
 #---------- create_item ----------
 
 def test_create_item():
-    payload = {
-        "item_name": "Test item"
-    }
+    payload = {"item_name": "Test item"}
 
     response = client.post("/api/v1/items/create_item", json=payload)
 
     assert response.status_code == 201
     assert response.json()["item_name"] == "Test item"
+    assert "item_id" in response.json()
+
+def test_create_item_empty_name():
+    payload = {"item_name": ""}
+
+    response = client.post("/api/v1/items/create_item", json=payload,)
+
+    assert response.status_code == 201
+
+def test_create_item_missing_name():
+    payload = {}
+
+    response = client.post("/api/v1/items/create_item", json=payload,)
+
+    assert response.status_code == 201
+
+def test_create_item_invalid_payload():
+    response = client.post("/api/v1/items/create_item", json={"item_name": 123},)
+
+    assert response.status_code == 422
+
+#---------- update_item ----------
+
+def test_update_item():
+    payload = {"item_name": "Updated item"}
+
+    response = client.patch("/api/v1/items/update_item/1", json=payload,)
+
+    assert response.status_code == 200
+    assert response.json()["item_name"] == "Updated item"
+
+def test_update_item_not_found():
+    payload = {"item_name": "Updated item"}
+
+    response = client.patch("/api/v1/items/update_item/999999", json=payload,)
+
+    assert response.status_code == 404
+
+@pytest.mark.parametrize(
+    "item_id",
+    ["abc", "1.1", "-1", "0", "invalid"],
+)
+def test_update_item_invalid_id(item_id):
+    payload = {"item_name": "Updated item"}
+
+    response = client.patch(f"/api/v1/items/update_item/{item_id}", json=payload,)
+
+    assert response.status_code == 422
+
+def test_update_item_invalid_payload():
+    response = client.patch("/api/v1/items/update_item/1",json={"item_name": 123},)
+
+    assert response.status_code == 422
