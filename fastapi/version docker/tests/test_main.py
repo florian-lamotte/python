@@ -173,3 +173,32 @@ def test_update_item_invalid_payload():
     response = client.patch("/api/v1/items/update_item/1",json={"item_name": 123},)
 
     assert response.status_code == 422
+
+#---------- delete_item ----------
+
+# non testable avec les identifiants automatiques
+'''def test_delete_item():
+    response = client.delete("/api/v1/items/delete_item/1")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "message": "Item supprimé avec succès",
+        "item_id": 1,
+    }
+'''
+
+def test_delete_item_not_found():
+    response = client.delete("/api/v1/items/delete_item/999999")
+
+    assert response.status_code == 404
+
+@pytest.mark.parametrize(
+    "item_id",
+    ["abc", "1.1", "-1", "0", "invalid"],
+)
+def test_delete_item_invalid_id(item_id):
+    response = client.delete(
+        f"/api/v1/items/delete_item/{item_id}"
+    )
+
+    assert response.status_code == 422
